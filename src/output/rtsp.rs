@@ -68,8 +68,7 @@ fn setup_server(labels: &[String], port: u16, ctx: &glib::MainContext) -> Result
         let factory = gst_rtsp::RTSPMediaFactory::new();
         factory.set_launch(&format!(
             "( appsrc name=src-{label} is-live=true do-timestamp=true format=time \
-               caps=video/x-h264,stream-format=byte-stream \
-             ! h264parse config-interval=-1 \
+               caps=video/x-h264,stream-format=byte-stream,alignment=au \
              ! rtph264pay name=pay0 pt=96 config-interval=1 )"
         ));
         factory.set_shared(true);

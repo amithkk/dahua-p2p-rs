@@ -204,21 +204,29 @@ async fn main() -> anyhow::Result<()> {
                     let manager = ChannelManager::new(config, &available_streams, sink_factory);
                     manager.clone().spawn_idle_checker(30);
 
-                    // On-demand: activate streams when RTSP clients connect
+                    // On-demand: relay RTSP client connections to tokio
                     let mgr = manager.clone();
                     let client_rx = rtsp_state.client_rx;
+                    let (demand_tx, mut demand_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
                     std::thread::Builder::new()
                         .name("rtsp-demand".into())
                         .spawn(move || {
                             while let Ok(label) = client_rx.recv() {
+                                let _ = demand_tx.send(label);
+                            }
+                        })?;
+
+                    tracing::info!("RTSP server running. Press Ctrl+C to stop.");
+                    loop {
+                        tokio::select! {
+                            Some(label) = demand_rx.recv() => {
                                 if let Some(sid) = StreamId::from_label(&label) {
                                     mgr.ensure_active(sid);
                                 }
                             }
-                        })?;
-
-                    tracing::info!("RTSP server running (on-demand). Press Ctrl+C to stop.");
-                    tokio::signal::ctrl_c().await?;
+                            _ = tokio::signal::ctrl_c() => { break; }
+                        }
+                    }
                 }
 
                 _ => {
