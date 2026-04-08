@@ -1,0 +1,30 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8080:8080"
+    env_file: .env
+    command:
+      - serve
+      - "${SERIAL}"
+      - --user=${DEVICE_USER:-admin}
+      - --password=${DEVICE_PASSWORD:-admin@123}
+      - --channels=${CHANNELS:-1}
+      - --mode=web
+      - --port=8080
+    restart: unless-stopped
+
+  rtsp:
+    build: .
+    ports:
+      - "8554:8554"
+    env_file: .env
+    command:
+      - serve
+      - "${SERIAL}"
+      - --user=${DEVICE_USER:-admin}
+      - --password=${DEVICE_PASSWORD:-admin@123}
+      - --channels=${CHANNELS:-1}
+      - --mode=rtsp
+      - --port=8554
+    restart: unless-stopped

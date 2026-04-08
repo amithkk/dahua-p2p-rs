@@ -1,0 +1,46 @@
+[package]
+name = "dahua-p2p"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+bytes = "1"
+
+# Error handling
+anyhow = "1"
+thiserror = "2"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Crypto
+sha1 = "0.10"
+md-5 = "0.10"
+base64 = "0.22"
+
+# Parsing / time / random
+regex = "1"
+chrono = "0.4"
+rand = "0.8"
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+
+# GStreamer (used by web + rtsp outputs)
+gstreamer = { version = "0.23", optional = true }
+gstreamer-app = { version = "0.23", optional = true }
+gstreamer-rtsp-server = { version = "0.23", optional = true }
+
+# Web viewer
+axum = { version = "0.7", optional = true }
+tower-http = { version = "0.6", optional = true, features = ["fs"] }
+socket2 = "0.6.3"
+dotenvy = "0.15.7"
+
+[features]
+default = ["web"]
+rtsp = ["gstreamer", "gstreamer-app", "gstreamer-rtsp-server"]
+web = ["gstreamer", "gstreamer-app", "axum", "tower-http"]
