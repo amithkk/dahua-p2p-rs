@@ -202,7 +202,11 @@ async fn main() -> anyhow::Result<()> {
                         });
 
                     let manager = ChannelManager::new(config, &available_streams, sink_factory);
-                    manager.clone().spawn_idle_checker(30);
+                    // Stop streams when RTSP clients disconnect
+                    let ac = rtsp_state.active_clients.clone();
+                    manager.clone().spawn_subscriber_checker(10, move |label| {
+                        ac.lock().unwrap().contains(label)
+                    });
 
                     // On-demand: relay RTSP client connections to tokio
                     let mgr = manager.clone();

@@ -296,4 +296,31 @@ impl ChannelManager {
             }
         });
     }
+
+    /// Stop active streams that have no external subscribers.
+    /// `has_subscribers` returns true if the given label has at least one consumer.
+    pub fn stop_unsubscribed(&self, has_subscribers: &dyn Fn(&str) -> bool) {
+        let mut inner = self.inner.lock().unwrap();
+        for (&sid, slot) in inner.streams.iter_mut() {
+            if slot.is_some() && !has_subscribers(&sid.label()) {
+                info!("Stream {}: no subscribers, stopping", sid.label());
+                if let Some(active) = slot.take() {
+                    let _ = active.stop_tx.send(true);
+                }
+            }
+        }
+    }
+
+    /// Periodically stop streams with no external subscribers.
+    pub fn spawn_subscriber_checker<F>(self, interval_secs: u64, has_subscribers: F)
+    where
+        F: Fn(&str) -> bool + Send + Sync + 'static,
+    {
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(std::time::Duration::from_secs(interval_secs)).await;
+                self.stop_unsubscribed(&has_subscribers);
+            }
+        });
+    }
 }
